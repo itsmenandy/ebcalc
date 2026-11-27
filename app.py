@@ -7,27 +7,55 @@ def unitPriceCalc(unit):
     if unit <= 100:
         return unit * 5
     elif unit <= 200:
-        return (100 * 5) + ((unit - 100) * 7)
+        return 500 + ((unit - 100) * 7)
     else:
-        return (100 * 5) + (100 * 7) + ((unit - 200) * 10)
+        return 1200 + ((unit - 200) * 10)
+
 
 @app.route("/", methods=["GET", "POST"])
 def home():
     amount = None
+    unit = ""
+    error = None
 
     if request.method == "POST":
-        unit = int(request.form["units"])
-        amount = unitPriceCalc(unit)
+        try:
+            unit = request.form.get("units", "").strip()
+
+            if not unit or int(unit) < 0:
+                raise ValueError
+
+            unit = int(unit)
+            amount = unitPriceCalc(unit)
+
+        except ValueError:
+            error = "Please enter a valid number of units."
 
     return render_template_string("""
-    <h1>⚡ EB Calculator</h1>
-    <form method="POST">
-        <input type="number" name="units"
-               min="0" placeholder="Enter units" required>
-        <button type="submit">Calculate</button>
-    </form>
-    {% if amount is not none %}
-        <h2>EB Amount: ₹{{ amount }}</h2>
-    {% endif %}
-    """)
+    <html>
+    <head>
+        <title>EB Calculator</title>
+    </head>
+    <body style="text-align:center; font-family:Arial; padding:50px;">
+        <h1>⚡ EB Calculator</h1>
 
+        <form method="POST">
+            <input type="number" name="units"
+                   placeholder="Enter units"
+                   min="0" required
+                   value="{{ unit if unit != '' else '' }}">
+
+            <button type="submit">Calculate</button>
+        </form>
+
+        {% if amount is not none %}
+            <h2>EB Amount: ₹{{ amount }}</h2>
+            <p>Units consumed: {{ unit }}</p>
+        {% endif %}
+
+        {% if error %}
+            <h3 style="color:red">{{ error }}</h3>
+        {% endif %}
+    </body>
+    </html>
+    """, amount=amount, unit=unit, error=error)
